@@ -23,7 +23,7 @@
 <div id="screen"><div class="intro"><div class="sub">A MEDIEVAL FANTASY FRONTIER</div><h1>FROSTBOUND</h1><div class="build-number" id="build-number">BUILD 011</div><p>A vast frozen wilderness lies beyond the last warm lights of civilisation. Explore the first frontier, wander through snow-covered forests and discover a remote settlement.</p><button id="start">ENTER THE FRONTIER</button><div class="hint">WASD TO MOVE · CLICK THE WORLD TO LOOK AROUND</div></div></div>
 <script type="module">
 let THREE;try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js')}catch(primaryError){console.warn('Primary Three.js CDN failed; trying fallback.',primaryError);THREE=await import('https://unpkg.com/three@0.160.0/build/three.module.js')}
-const BUILD_NUMBER='011';document.querySelector('#build-number').textContent='BUILD '+BUILD_NUMBER;
+const BUILD_NUMBER='012';document.querySelector('#build-number').textContent='BUILD '+BUILD_NUMBER;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xa9c3d0);scene.fog=new THREE.FogExp2(0xa9c3d0,.00215);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,1100);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.querySelector('#game').appendChild(renderer.domElement);
@@ -82,18 +82,19 @@ const dock=new THREE.Group();dock.position.set(74,heightAt(74,8)-.9,8);for(let i
 for(let layer=0;layer<2;layer++){const group=new THREE.Group();for(let i=0;i<34;i++){const x=-340+i*21,z=-315-layer*55;const peak=new THREE.Mesh(new THREE.ConeGeometry(15+rand()*13,45+rand()*42,6),layer?mat(0x849ba2):mat(0x718992));peak.position.set(x,12+peak.geometry.parameters.height/2,z);peak.rotation.y=rand()*1.2;group.add(peak)}scene.add(group)}
 
 
- // Build 011: a living settlement with villagers, traders and wandering wildlife
+ // Build 012: fix early villager material initialization and keep the living settlement
+ const villagerSkin=mat(0xc99f7d),villagerHood=mat(0x263943),villagerTrim=mat(0xc4b18b),villagerTrousers=mat(0x29343a),villagerLeather=mat(0x49372b);
  const villagerCoats=[mat(0x6b4939),mat(0x405b63),mat(0x59634a),mat(0x584b68)];
  const livingActors=[];
  function makeVillager(x,z,index,route){
    const g=new THREE.Group();const coat=villagerCoats[index%villagerCoats.length];
    const body=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.68,4,7),coat);body.position.y=1.08;body.castShadow=true;g.add(body);
-   const head=new THREE.Mesh(new THREE.SphereGeometry(.23,9,8),skinMat);head.position.y=1.78;head.castShadow=true;g.add(head);
-   const hood=new THREE.Mesh(new THREE.SphereGeometry(.29,9,7),hoodMat);hood.position.set(0,1.84,-.045);hood.scale.set(1,1,.92);g.add(hood);
-   const scarfMesh=new THREE.Mesh(new THREE.TorusGeometry(.27,.065,5,10),coatTrim);scarfMesh.position.y=1.49;scarfMesh.rotation.x=Math.PI/2;g.add(scarfMesh);
+   const head=new THREE.Mesh(new THREE.SphereGeometry(.23,9,8),villagerSkin);head.position.y=1.78;head.castShadow=true;g.add(head);
+   const hood=new THREE.Mesh(new THREE.SphereGeometry(.29,9,7),villagerHood);hood.position.set(0,1.84,-.045);hood.scale.set(1,1,.92);g.add(hood);
+   const scarfMesh=new THREE.Mesh(new THREE.TorusGeometry(.27,.065,5,10),villagerTrim);scarfMesh.position.y=1.49;scarfMesh.rotation.x=Math.PI/2;g.add(scarfMesh);
    for(const side of [-1,1]){
-     const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.48,3,6),trouserMat);leg.position.set(side*.14,.43,0);g.add(leg);
-     const boot=new THREE.Mesh(new THREE.BoxGeometry(.23,.16,.3),leather);boot.position.set(side*.14,.12,.055);g.add(boot);
+     const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.48,3,6),villagerTrousers);leg.position.set(side*.14,.43,0);g.add(leg);
+     const boot=new THREE.Mesh(new THREE.BoxGeometry(.23,.16,.3),villagerLeather);boot.position.set(side*.14,.12,.055);g.add(boot);
      const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.48,3,6),coat);arm.position.set(side*.39,1.08,0);arm.rotation.z=side*.12;g.add(arm);
    }
    g.position.set(x,heightAt(x,z),z);scene.add(g);
