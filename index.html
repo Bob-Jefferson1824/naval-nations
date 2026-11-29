@@ -23,7 +23,7 @@
 <div id="screen"><div class="intro"><div class="sub">A MEDIEVAL FANTASY FRONTIER</div><h1>FROSTBOUND</h1><div class="build-number" id="build-number">BUILD 011</div><p>A vast frozen wilderness lies beyond the last warm lights of civilisation. Explore the first frontier, wander through snow-covered forests and discover a remote settlement.</p><button id="start">ENTER THE FRONTIER</button><div class="hint">WASD TO MOVE · CLICK THE WORLD TO LOOK AROUND</div></div></div>
 <script type="module">
 let THREE;try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js')}catch(primaryError){console.warn('Primary Three.js CDN failed; trying fallback.',primaryError);THREE=await import('https://unpkg.com/three@0.160.0/build/three.module.js')}
-const BUILD_NUMBER='016';document.querySelector('#build-number').textContent='BUILD '+BUILD_NUMBER;
+const BUILD_NUMBER='017';document.querySelector('#build-number').textContent='BUILD '+BUILD_NUMBER;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xa9c3d0);scene.fog=new THREE.FogExp2(0xa9c3d0,.00215);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,1100);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.querySelector('#game').appendChild(renderer.domElement);
@@ -176,6 +176,16 @@ for(let layer=0;layer<2;layer++){const group=new THREE.Group();for(let i=0;i<34;
      if(actor.kind==='villager')g.rotation.z=Math.sin(t*2+actor.phase)*.018;
    }
  }
+
+
+// BUILD 017 continent expansion: regional ice, islands, settlements, outposts and road network
+function iceSheet(x,z,rx,rz){const m=new THREE.Mesh(new THREE.CircleGeometry(1,48),new THREE.MeshStandardMaterial({color:0x9bcbd9,roughness:.25,metalness:.12,transparent:true,opacity:.9}));m.rotation.x=-Math.PI/2;m.scale.set(rx,rz,1);m.position.set(x,-1.32,z);scene.add(m);for(let i=0;i<6;i++){const crack=new THREE.Mesh(new THREE.BoxGeometry(rx*.55,.025,.09),new THREE.MeshBasicMaterial({color:0x658c9c,transparent:true,opacity:.5}));crack.position.set(x+(rand()-.5)*rx*.7,-1.26,z+(rand()-.5)*rz*.7);crack.rotation.y=rand()*Math.PI;scene.add(crack)}}
+function island(x,z,r){const mound=new THREE.Mesh(new THREE.CircleGeometry(1,32),snowShade);mound.rotation.x=-Math.PI/2;mound.scale.set(r,r*.8,1);mound.position.set(x,heightAt(x,z)+.06,z);scene.add(mound);for(let i=0;i<Math.floor(r/5);i++){let tx=x+(rand()-.5)*r,tz=z+(rand()-.5)*r;if(Math.max(Math.abs(tx),Math.abs(tz))<460)makeTree(tx,tz,.65+rand()*.5)}}
+function remoteSite(x,z,type){let n=type==='town'?5:type==='village'?3:2;for(let i=0;i<n;i++)house(x+(i%3-1)*11,z+(Math.floor(i/3)-.5)*13,.58+rand()*.22);if(type==='outpost'){const t=new THREE.Group();t.position.set(x,heightAt(x,z),z);box(t,3,8,3,wood,0,4,0);box(t,5.4,.8,5.4,roof,0,8.4,0);scene.add(t);addObstacle(x,z,3)}else if(type==='town'){const m=new THREE.Group();m.position.set(x,heightAt(x,z),z);box(m,5,.2,4,wood,0,1.4,0);for(let a of [-2.2,2.2])for(let b of [-1.5,1.5])box(m,.15,2.5,.15,darkWood,a,1.4,b);box(m,5,.2,4,roof,0,2.8,0);scene.add(m)}}
+iceSheet(-180,-355,110,76);iceSheet(145,-420,145,60);iceSheet(300,-290,75,58);iceSheet(-320,-210,72,54);iceSheet(65,-190,54,42);iceSheet(270,80,42,32);
+island(-425,-70,26);island(-390,145,36);island(430,220,28);island(395,-210,34);island(250,430,44);island(-240,425,34);
+remoteSite(-245,210,'village');remoteSite(245,190,'town');remoteSite(-260,-170,'outpost');remoteSite(210,-320,'outpost');remoteSite(365,40,'village');remoteSite(-90,330,'town');remoteSite(75,-390,'outpost');remoteSite(-390,-300,'outpost');
+makePath([[-10,-16],[-65,30],[-135,100],[-245,210]],4);makePath([[15,10],[85,70],[165,135],[245,190]],4);makePath([[-15,-8],[-90,-80],[-175,-130],[-260,-170]],3.6);makePath([[10,20],[60,95],[90,190],[75,330]],3.5);makePath([[0,-20],[20,-110],[55,-235],[75,-390]],3.3);makePath([[35,0],[130,-45],[250,-120],[365,40]],3.3);makePath([[-20,5],[-120,85],[-250,145],[-390,-300]],3);
 
 // Player character: layered winter traveller with visible clothing, equipment and grounded boots
 const player=new THREE.Group();scene.add(player);
