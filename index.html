@@ -23,7 +23,7 @@
 <div id="screen"><div class="intro"><div class="sub">A MEDIEVAL FANTASY FRONTIER</div><h1>FROSTBOUND</h1><div class="build-number" id="build-number">BUILD 011</div><p>A vast frozen wilderness lies beyond the last warm lights of civilisation. Explore the first frontier, wander through snow-covered forests and discover a remote settlement.</p><button id="start">ENTER THE FRONTIER</button><div class="hint">WASD TO MOVE · CLICK THE WORLD TO LOOK AROUND</div></div></div>
 <script type="module">
 let THREE;try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js')}catch(primaryError){console.warn('Primary Three.js CDN failed; trying fallback.',primaryError);THREE=await import('https://unpkg.com/three@0.160.0/build/three.module.js')}
-const BUILD_NUMBER='013';document.querySelector('#build-number').textContent='BUILD '+BUILD_NUMBER;
+const BUILD_NUMBER='014';document.querySelector('#build-number').textContent='BUILD '+BUILD_NUMBER;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xa9c3d0);scene.fog=new THREE.FogExp2(0xa9c3d0,.00215);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,1100);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.querySelector('#game').appendChild(renderer.domElement);
@@ -40,17 +40,21 @@ function addMountain(x,z,r,h){const g=new THREE.Group();g.position.set(x,heightA
 for(let i=0;i<28;i++){const a=i*2.399;const x=Math.cos(a)*(90+(i%5)*24)+35,z=Math.sin(a)*(100+(i%4)*23)-30;addMountain(x,z,12+(i%4)*5,24+(i%5)*9)}
 // Tree clusters, with deterministic placement away from the settlement
 let seed=7341;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+// Circular collision volumes for solid world objects. The traveller is blocked by trunks, rocks and structures.
+const solidObstacles=[];
+function addObstacle(x,z,r){solidObstacles.push({x,z,r})}
+function blockedAt(x,z){for(const o of solidObstacles){const dx=x-o.x,dz=z-o.z,min=o.r+.48;if(dx*dx+dz*dz<min*min)return true}for(const a of livingActors){const dx=x-a.group.position.x,dz=z-a.group.position.z,min=(a.kind==='wolf'?1.25:a.kind==='villager'?.72:.58);if(dx*dx+dz*dz<min*min)return true}return false}
 const trees=new THREE.Group();scene.add(trees);
-function makeTree(x,z,s=1){const g=new THREE.Group();g.position.set(x,heightAt(x,z),z);g.scale.setScalar(s);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.27,3.1,6),bark);trunk.position.y=1.5;trunk.castShadow=true;g.add(trunk);for(let j=0;j<3;j++){const cone=new THREE.Mesh(new THREE.ConeGeometry(1.65-j*.32,3.1,7),j===2?pine2:pine);cone.position.y=2.4+j*1.28;cone.castShadow=true;g.add(cone)}trees.add(g)}
+function makeTree(x,z,s=1){addObstacle(x,z,.48*s);const g=new THREE.Group();g.position.set(x,heightAt(x,z),z);g.scale.setScalar(s);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.27,3.1,6),bark);trunk.position.y=1.5;trunk.castShadow=true;g.add(trunk);for(let j=0;j<3;j++){const cone=new THREE.Mesh(new THREE.ConeGeometry(1.65-j*.32,3.1,7),j===2?pine2:pine);cone.position.y=2.4+j*1.28;cone.castShadow=true;g.add(cone)}trees.add(g)}
 for(let i=0;i<900;i++){let x=(rand()-.5)*900,z=(rand()-.5)*900;if(Math.hypot(x+5,z-5)<58)continue;if(Math.abs(x+z*.42-65)<18||Math.abs(x*.55-z-105)<14)continue;if(Math.max(Math.abs(x),Math.abs(z))>465)continue;makeTree(x,z,.72+rand()*.7)}
 // Settlement of Frosthaven
 function box(parent,w,h,d,material,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 const chimneySmoke=[];
-function house(x,z,scale=1){const offsets=[[-3.5,-3],[-3.5,3],[3.5,-3],[3.5,3]];const baseY=Math.max(...offsets.map(([cx,cz])=>heightAt(x+cx*scale,z+cz*scale)));const g=new THREE.Group();g.position.set(x,baseY,z);g.scale.setScalar(scale);for(const [cx,cz] of offsets){const drop=Math.max(.3,(baseY-heightAt(x+cx*scale,z+cz*scale))/scale);box(g,.85,drop,.85,stone,cx,-drop/2,cz)}box(g,8,5,7,wood,0,2.5,0);const r1=new THREE.Mesh(new THREE.BoxGeometry(5.2,5.2,8),roof);r1.position.set(-2,7,0);r1.rotation.z=-.67;r1.castShadow=true;g.add(r1);const r2=new THREE.Mesh(new THREE.BoxGeometry(5.2,5.2,8),roof);r2.position.set(2,7,0);r2.rotation.z=.67;r2.castShadow=true;g.add(r2);box(g,1.5,2.7,.18,mat(0x30251e),0,1.35,3.58);box(g,1.1,1.1,.2,warm,-2,3,3.62);const glow=new THREE.PointLight(0xffb65e,1.5,15);glow.position.set(-2,3,4.5);g.add(glow);box(g,.9,2,.9,stone,-2,8.2,-2);box(g,1.2,.25,1.2,stone,-2,9.25,-2);for(let n=0;n<3;n++){const puff=new THREE.Mesh(new THREE.SphereGeometry(.24+n*.045,7,6),new THREE.MeshBasicMaterial({color:0xdce6e7,transparent:true,opacity:.22,depthWrite:false}));g.add(puff);chimneySmoke.push({mesh:puff,phase:n*.9,x:-2,z:-2})}scene.add(g)}
+function house(x,z,scale=1){addObstacle(x,z,5.7*scale);const offsets=[[-3.5,-3],[-3.5,3],[3.5,-3],[3.5,3]];const baseY=Math.max(...offsets.map(([cx,cz])=>heightAt(x+cx*scale,z+cz*scale)));const g=new THREE.Group();g.position.set(x,baseY,z);g.scale.setScalar(scale);for(const [cx,cz] of offsets){const drop=Math.max(.3,(baseY-heightAt(x+cx*scale,z+cz*scale))/scale);box(g,.85,drop,.85,stone,cx,-drop/2,cz)}box(g,8,5,7,wood,0,2.5,0);const r1=new THREE.Mesh(new THREE.BoxGeometry(5.2,5.2,8),roof);r1.position.set(-2,7,0);r1.rotation.z=-.67;r1.castShadow=true;g.add(r1);const r2=new THREE.Mesh(new THREE.BoxGeometry(5.2,5.2,8),roof);r2.position.set(2,7,0);r2.rotation.z=.67;r2.castShadow=true;g.add(r2);box(g,1.5,2.7,.18,mat(0x30251e),0,1.35,3.58);box(g,1.1,1.1,.2,warm,-2,3,3.62);const glow=new THREE.PointLight(0xffb65e,1.5,15);glow.position.set(-2,3,4.5);g.add(glow);box(g,.9,2,.9,stone,-2,8.2,-2);box(g,1.2,.25,1.2,stone,-2,9.25,-2);for(let n=0;n<3;n++){const puff=new THREE.Mesh(new THREE.SphereGeometry(.24+n*.045,7,6),new THREE.MeshBasicMaterial({color:0xdce6e7,transparent:true,opacity:.22,depthWrite:false}));g.add(puff);chimneySmoke.push({mesh:puff,phase:n*.9,x:-2,z:-2})}scene.add(g)}
 house(-10,7,1.05);house(9,10,.85);house(-19,19,.78);house(18,25,.92);house(0,31,.82);house(29,4,.72);
 // Watchtower and camp
-const tower=new THREE.Group();tower.position.set(38,heightAt(38,-17),-17);box(tower,3,11,3,wood,0,5.5,0);box(tower,6,1,6,roof,0,11.3,0);box(tower,7,.7,7,wood,0,12,0);scene.add(tower);
-const camp=new THREE.Group();camp.position.set(-42,heightAt(-42,18),18);const fire=new THREE.PointLight(0xff913c,2.2,20);fire.position.y=1;camp.add(fire);const logs=mat(0x483326);for(let i=0;i<3;i++){const log=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,2.1,7),logs);log.rotation.z=Math.PI/2;log.rotation.y=i*1.05;log.position.y=.25;camp.add(log)}const flame=new THREE.Mesh(new THREE.ConeGeometry(.45,1.3,7),new THREE.MeshBasicMaterial({color:0xffa13d}));flame.position.y=.9;camp.add(flame);scene.add(camp);
+addObstacle(38,-17,3.2);const tower=new THREE.Group();tower.position.set(38,heightAt(38,-17),-17);box(tower,3,11,3,wood,0,5.5,0);box(tower,6,1,6,roof,0,11.3,0);box(tower,7,.7,7,wood,0,12,0);scene.add(tower);
+addObstacle(-42,18,1.5);const camp=new THREE.Group();camp.position.set(-42,heightAt(-42,18),18);const fire=new THREE.PointLight(0xff913c,2.2,20);fire.position.y=1;camp.add(fire);const logs=mat(0x483326);for(let i=0;i<3;i++){const log=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,2.1,7),logs);log.rotation.z=Math.PI/2;log.rotation.y=i*1.05;log.position.y=.25;camp.add(log)}const flame=new THREE.Mesh(new THREE.ConeGeometry(.45,1.3,7),new THREE.MeshBasicMaterial({color:0xffa13d}));flame.position.y=.9;camp.add(flame);scene.add(camp);
 
 // Frontier detail pass: paths, rock fields, snow drifts, fences, props and distant peaks
 const pathMat=mat(0xb5b7ad),pathEdge=mat(0xdfe6e2),darkWood=mat(0x493629),iron=mat(0x343d40),iceMat=new THREE.MeshStandardMaterial({color:0x9dcbd3,roughness:.22,metalness:.12,transparent:true,opacity:.88});
@@ -58,7 +62,7 @@ function makePath(points,width=3.2){const curve=new THREE.CatmullRomCurve3(point
 makePath([[0,-16],[0,-7],[-3,3],[-7,14],[-12,27],[-18,42]],4.3);
 makePath([[0,0],[12,-2],[23,-8],[35,-15],[48,-25]],3.1);
 makePath([[-8,12],[-20,10],[-31,5],[-42,0],[-52,-8]],2.8);
-function addRock(x,z,scale=1){const g=new THREE.Group();g.position.set(x,heightAt(x,z)-.05,z);g.rotation.y=rand()*6.28;const a=new THREE.Mesh(new THREE.DodecahedronGeometry(1,0),stone);a.scale.set(scale*1.25,scale*.7,scale);a.position.y=scale*.45;a.rotation.set(rand()*.5,rand()*2,rand()*.5);a.castShadow=true;a.receiveShadow=true;g.add(a);const cap=new THREE.Mesh(new THREE.DodecahedronGeometry(1,0),snowShade);cap.scale.set(scale*.9,scale*.22,scale*.76);cap.position.set(-.12,scale*.88,-.08);g.add(cap);scene.add(g)}
+function addRock(x,z,scale=1){addObstacle(x,z,scale*.85);const g=new THREE.Group();g.position.set(x,heightAt(x,z)-.05,z);g.rotation.y=rand()*6.28;const a=new THREE.Mesh(new THREE.DodecahedronGeometry(1,0),stone);a.scale.set(scale*1.25,scale*.7,scale);a.position.y=scale*.45;a.rotation.set(rand()*.5,rand()*2,rand()*.5);a.castShadow=true;a.receiveShadow=true;g.add(a);const cap=new THREE.Mesh(new THREE.DodecahedronGeometry(1,0),snowShade);cap.scale.set(scale*.9,scale*.22,scale*.76);cap.position.set(-.12,scale*.88,-.08);g.add(cap);scene.add(g)}
 for(let i=0;i<300;i++){let x=(rand()-.5)*900,z=(rand()-.5)*900;if(Math.hypot(x+5,z-10)<55)continue;if(Math.max(Math.abs(x),Math.abs(z))>465)continue;addRock(x,z,.45+rand()*1.65)}
 // Snow-covered boulders and low scrub around the village
 const shrubMat=mat(0x526d61),snowBushMat=mat(0xd8e2df);
@@ -67,8 +71,8 @@ for(let i=0;i<190;i++){let x=(rand()-.5)*760,z=(rand()-.5)*760;if(Math.hypot(x,z
 function fenceRun(x1,z1,x2,z2,posts=8){for(let i=0;i<=posts;i++){const t=i/posts,x=THREE.MathUtils.lerp(x1,x2,t),z=THREE.MathUtils.lerp(z1,z2,t),post=new THREE.Mesh(new THREE.BoxGeometry(.22,1.65,.22),darkWood);post.position.set(x,heightAt(x,z)+.82,z);post.castShadow=true;scene.add(post)}for(let y of [.55,1.2]){const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz),rail=new THREE.Mesh(new THREE.BoxGeometry(len,.16,.18),wood);rail.position.set((x1+x2)/2,heightAt((x1+x2)/2,(z1+z2)/2)+y,(z1+z2)/2);rail.rotation.y=-Math.atan2(dz,dx);rail.castShadow=true;scene.add(rail)}}
 fenceRun(-31,-3,-23,-13,4);fenceRun(-23,-13,-10,-17,6);fenceRun(21,14,34,8,5);fenceRun(34,8,39,-2,4);
 // Barrels, crates, stacked firewood and market clutter
-function barrel(x,z){const g=new THREE.Group();g.position.set(x,heightAt(x,z),z);const body=new THREE.Mesh(new THREE.CylinderGeometry(.48,.55,1.15,10),wood);body.position.y=.58;body.castShadow=true;g.add(body);for(const y of [.25,.9]){const hoop=new THREE.Mesh(new THREE.TorusGeometry(.51,.055,5,12),iron);hoop.rotation.x=Math.PI/2;hoop.position.y=y;g.add(hoop)}const lid=new THREE.Mesh(new THREE.CircleGeometry(.46,10),darkWood);lid.rotation.x=-Math.PI/2;lid.position.y=1.17;g.add(lid);scene.add(g)}
-function crate(x,z){const g=new THREE.Group();g.position.set(x,heightAt(x,z),z);box(g,1.25,1.15,1.2,darkWood,0,.58,0);for(let k=-1;k<=1;k+=2){const plank=box(g,.12,1.2,.08,pathEdge,k*.38,.58,.62);plank.rotation.z=k*.12}scene.add(g)}
+function barrel(x,z){addObstacle(x,z,.8);const g=new THREE.Group();g.position.set(x,heightAt(x,z),z);const body=new THREE.Mesh(new THREE.CylinderGeometry(.48,.55,1.15,10),wood);body.position.y=.58;body.castShadow=true;g.add(body);for(const y of [.25,.9]){const hoop=new THREE.Mesh(new THREE.TorusGeometry(.51,.055,5,12),iron);hoop.rotation.x=Math.PI/2;hoop.position.y=y;g.add(hoop)}const lid=new THREE.Mesh(new THREE.CircleGeometry(.46,10),darkWood);lid.rotation.x=-Math.PI/2;lid.position.y=1.17;g.add(lid);scene.add(g)}
+function crate(x,z){addObstacle(x,z,.9);const g=new THREE.Group();g.position.set(x,heightAt(x,z),z);box(g,1.25,1.15,1.2,darkWood,0,.58,0);for(let k=-1;k<=1;k+=2){const plank=box(g,.12,1.2,.08,pathEdge,k*.38,.58,.62);plank.rotation.z=k*.12}scene.add(g)}
 barrel(-14,1);barrel(13,17);barrel(22,1);barrel(-4,34);crate(-17,4);crate(15,19);crate(24,8);
 // Lantern posts with warm pools of light
 function lantern(x,z){const g=new THREE.Group();g.position.set(x,heightAt(x,z),z);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,3.6,7),darkWood);pole.position.y=1.8;pole.castShadow=true;g.add(pole);const arm=box(g,1.05,.12,.12,darkWood,.42,3.35,0);const cage=box(g,.48,.62,.48,iron,.82,2.92,0);const glass=box(g,.29,.4,.29,warm,.82,2.92,0);const light=new THREE.PointLight(0xffbd70,1.15,13);light.position.set(.82,2.9,0);g.add(light);scene.add(g)}
@@ -108,30 +112,56 @@ for(let layer=0;layer<2;layer++){const group=new THREE.Group();for(let i=0;i<34;
  ];
  for(let i=0;i<5;i++){const route=villageRoutes[i%villageRoutes.length];makeVillager(route[0][0]+i*.8,route[0][1],i,route)}
  // A small market shelter, well and woodpile give the square a useful centre
- const market=new THREE.Group();market.position.set(24,heightAt(24,25),25);
+ addObstacle(24,25,3.4);const market=new THREE.Group();market.position.set(24,heightAt(24,25),25);
  box(market,5,.22,3.4,darkWood,0,1.25,0);
  for(const x of [-2.25,2.25])for(const z of [-1.35,1.35])box(market,.16,2.5,.16,wood,x,1.25,z);
  const awning=box(market,5,.18,3.7,roof,0,2.55,0);awning.rotation.z=-.05;
  box(market,3.8,.12,1.4,warm,0,1.42,.15);
  for(let i=0;i<4;i++){const goods=new THREE.Mesh(new THREE.SphereGeometry(.22,7,6),i%2?mat(0x9b6847):mat(0x8b9b73));goods.position.set(-1.3+i*.85,1.72,.25);market.add(goods)}
  scene.add(market);
- const well=new THREE.Group();well.position.set(-29,heightAt(-29,0),0);
+ addObstacle(-29,0,1.8);const well=new THREE.Group();well.position.set(-29,heightAt(-29,0),0);
  const wellBase=new THREE.Mesh(new THREE.CylinderGeometry(1.35,1.5,.8,10),stone);wellBase.position.y=.4;well.add(wellBase);
  const wellHole=new THREE.Mesh(new THREE.CircleGeometry(.94,12),mat(0x253f4b));wellHole.rotation.x=-Math.PI/2;wellHole.position.y=.82;well.add(wellHole);
  for(const x of [-1.05,1.05])box(well,.16,2.1,.16,wood,x,1.55,0);
  box(well,2.6,.18,.22,wood,0,2.55,0);scene.add(well);
  function makeWildlife(x,z,type){
-   const g=new THREE.Group();g.scale.setScalar(type==='fox'?1.55:1.8);const fur=type==='fox'?mat(0xa65f36):mat(0x8d9690);
-   const torso=new THREE.Mesh(new THREE.SphereGeometry(type==='fox'?.48:.35,9,7),fur);torso.scale.set(1,.72,1.45);torso.position.y=.55;torso.castShadow=true;g.add(torso);
-   const head=new THREE.Mesh(new THREE.SphereGeometry(type==='fox'?.27:.22,8,7),fur);head.position.set(0,.78,.52);g.add(head);
-   for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.09,.3,5),fur);ear.position.set(side*.15,1.03,.48);g.add(ear)}
-   const tail=new THREE.Mesh(new THREE.ConeGeometry(type==='fox'?.2:.13,.65,7),fur);tail.position.set(0,.62,-.72);tail.rotation.x=-1.05;g.add(tail);
-   for(const side of [-1,1])for(const zoff of [-.35,.35]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.065,.3,3,5),fur);leg.position.set(side*.2,.22,zoff);g.add(leg)}
+   const g=new THREE.Group();
+   const isFox=type==='fox',isWolf=type==='wolf',isRabbit=type==='rabbit';
+   const fur=isFox?mat(0xa65f36):isWolf?mat(0x626c70):mat(0xe3e5df);
+   const darkFur=isWolf?mat(0x343c40):isFox?mat(0x70432e):mat(0xb7c1c0);
+   const cream=isFox?mat(0xe4d4b8):isWolf?mat(0xc2c4bc):mat(0xf5f3e9);
+   if(isRabbit){
+     g.scale.setScalar(1.12);
+     const body=new THREE.Mesh(new THREE.SphereGeometry(.43,12,9),fur);body.scale.set(1,.78,1.28);body.position.set(0,.48,-.04);body.castShadow=true;g.add(body);
+     const chest=new THREE.Mesh(new THREE.SphereGeometry(.25,10,8),cream);chest.position.set(0,.45,.32);g.add(chest);
+     const head=new THREE.Mesh(new THREE.SphereGeometry(.24,11,9),fur);head.position.set(0,.72,.48);g.add(head);
+     const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.13,9,7),cream);muzzle.position.set(0,.65,.68);g.add(muzzle);
+     for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.38,4,7),fur);ear.position.set(side*.13,1.08,.43);ear.rotation.z=side*-.16;g.add(ear);const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,7,6),mat(0x171b1c));eye.position.set(side*.205,.77,.57);g.add(eye)}
+     const tail=new THREE.Mesh(new THREE.SphereGeometry(.15,8,7),cream);tail.position.set(0,.53,-.57);g.add(tail);
+     for(const side of [-1,1])for(const zz of [-.27,.3]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.07,.23,3,5),fur);leg.position.set(side*.23,.19,zz);g.add(leg)}
+   }else{
+     g.scale.setScalar(isWolf?1.55:1.28);
+     const torso=new THREE.Mesh(new THREE.SphereGeometry(isWolf?.55:.48,12,9),fur);torso.scale.set(1,.78,1.55);torso.position.y=.78;torso.castShadow=true;g.add(torso);
+     const chest=new THREE.Mesh(new THREE.SphereGeometry(isWolf?.39:.27,10,8),isWolf?cream:fur);chest.scale.set(1,1,1.25);chest.position.set(0,.72,.48);g.add(chest);
+     const neck=new THREE.Mesh(new THREE.SphereGeometry(isWolf?.35:.25,10,8),fur);neck.scale.set(.9,1.2,1);neck.position.set(0,1.02,.55);g.add(neck);
+     const head=new THREE.Mesh(new THREE.SphereGeometry(isWolf?.31:.27,11,9),fur);head.position.set(0,1.12,.82);g.add(head);
+     const muzzle=new THREE.Mesh(new THREE.ConeGeometry(isWolf?.18:.15,.48,8),isFox?cream:darkFur);muzzle.rotation.x=Math.PI/2; muzzle.position.set(0,1.02,1.08);g.add(muzzle);
+     for(const side of [-1,1]){
+       const ear=new THREE.Mesh(new THREE.ConeGeometry(isWolf?.13:.11,.34,6),darkFur);ear.position.set(side*.2,1.42,.76);g.add(ear);
+       const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,7,6),mat(0x171b1c));eye.position.set(side*.24,1.17,1.02);g.add(eye);
+       for(const zz of [-.38,.42]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.42,4,6),fur);leg.position.set(side*.27,.34,zz);g.add(leg)}
+     }
+     const tail=new THREE.Mesh(new THREE.ConeGeometry(isWolf?.2:.24,isWolf?.88:.95,8),isWolf?darkFur:fur);tail.position.set(0,.72,-.95);tail.rotation.x=-1.12;g.add(tail);
+     if(isFox){const tip=new THREE.Mesh(new THREE.SphereGeometry(.16,8,7),cream);tip.position.set(0,.93,-1.28);g.add(tip)}
+   }
    g.position.set(x,heightAt(x,z),z);scene.add(g);
-   const route=type==='fox'?[[x,z],[x+8,z+7],[x+15,z-3],[x+5,z-12]]:[[x,z],[x-6,z+5],[x-13,z+1],[x-5,z-7]];
-   livingActors.push({group:g,route,index:0,speed:type==='fox'?1.05:.48,kind:type,phase:rand()*6});
+   const spread=isWolf?18:isFox?14:10;
+   const route=[[x,z],[x+spread*.55,z+spread*.45],[x+spread,z-3],[x+spread*.3,z-spread*.75]];
+   livingActors.push({group:g,route,index:0,speed:isWolf?.78:isFox?1.05:.48,kind:type,phase:rand()*6});
  }
- makeWildlife(-68,45,'fox');makeWildlife(76,62,'fox');makeWildlife(-88,-42,'rabbit');makeWildlife(92,-76,'rabbit');makeWildlife(115,35,'rabbit');
+ makeWildlife(-68,45,'fox');makeWildlife(76,62,'fox');
+ makeWildlife(-88,-42,'rabbit');makeWildlife(92,-76,'rabbit');makeWildlife(115,35,'rabbit');
+ makeWildlife(-155,110,'wolf');makeWildlife(185,-145,'wolf');
  function updateLivingWorld(dt,t){
    for(const actor of livingActors){
      const target=actor.route[actor.index],g=actor.group;
@@ -182,7 +212,7 @@ const map=document.querySelector('#map'),ctx=map.getContext('2d');function drawM
 const clock=new THREE.Clock(),camTarget=new THREE.Vector3(),camPos=new THREE.Vector3();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
 updateLivingWorld(dt,t);
-if(started){const forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),side=(keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0);const speed=keys.ShiftLeft||keys.ShiftRight?13:7.2;const direction=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));const right=new THREE.Vector3(direction.z,0,-direction.x);const desired=direction.multiplyScalar(forward).add(right.multiplyScalar(side));if(desired.lengthSq()>0){desired.normalize().multiplyScalar(speed);player.rotation.y=Math.atan2(desired.x,desired.z)}velocity.x=THREE.MathUtils.damp(velocity.x,desired.x,9,dt);velocity.z=THREE.MathUtils.damp(velocity.z,desired.z,9,dt);player.position.x=THREE.MathUtils.clamp(player.position.x+velocity.x*dt,-480,480);player.position.z=THREE.MathUtils.clamp(player.position.z+velocity.z*dt,-480,480);groundY=heightAt(player.position.x,player.position.z);if(keys.Space&&jump<=0)jumpVelocity=7.2;if(jump>0||jumpVelocity>0){jump+=jumpVelocity*dt;jumpVelocity-=20*dt;if(jump<0){jump=0;jumpVelocity=0}}player.position.y=groundY-.015+jump;
+if(started){const forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),side=(keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0);const speed=keys.ShiftLeft||keys.ShiftRight?13:7.2;const direction=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));const right=new THREE.Vector3(direction.z,0,-direction.x);const desired=direction.multiplyScalar(forward).add(right.multiplyScalar(side));if(desired.lengthSq()>0){desired.normalize().multiplyScalar(speed);player.rotation.y=Math.atan2(desired.x,desired.z)}velocity.x=THREE.MathUtils.damp(velocity.x,desired.x,9,dt);velocity.z=THREE.MathUtils.damp(velocity.z,desired.z,9,dt);const nextX=THREE.MathUtils.clamp(player.position.x+velocity.x*dt,-480,480),nextZ=THREE.MathUtils.clamp(player.position.z+velocity.z*dt,-480,480);if(!blockedAt(nextX,player.position.z))player.position.x=nextX;else velocity.x=0;if(!blockedAt(player.position.x,nextZ))player.position.z=nextZ;else velocity.z=0;groundY=heightAt(player.position.x,player.position.z);if(keys.Space&&jump<=0)jumpVelocity=7.2;if(jump>0||jumpVelocity>0){jump+=jumpVelocity*dt;jumpVelocity-=20*dt;if(jump<0){jump=0;jumpVelocity=0}}player.position.y=groundY-.015+jump;
 const px=player.position.x,pz=player.position.z;document.querySelector('#coords').textContent='NORTH '+String(Math.round(-pz+500)).padStart(3,'0')+' · EAST '+String(Math.round(px+500)).padStart(3,'0');document.querySelector('#place').textContent=Math.hypot(px,pz)<65?'FROSTHAVEN OUTSKIRTS':Math.abs(px+ pz*.42-65)<24||Math.abs(px*.55-pz-105)<22?'THE HIGHLANDS':Math.max(Math.abs(px),Math.abs(pz))>220?'THE OUTER FRONTIER':'THE FROSTLANDS';
 }
 const p=snowGeo.attributes.position;for(let i=0;i<snowCount;i++){let y=p.getY(i)-dt*(2.3+(i%7)*.22);let x=p.getX(i)+Math.sin(t*.35+i)*dt*.32;let z=p.getZ(i)+Math.cos(t*.28+i)*dt*.2;if(y<0){y=65;x=(rand()-.5)*180;z=(rand()-.5)*180}p.setXYZ(i,x,y,z)}p.needsUpdate=true;
