@@ -20,10 +20,10 @@
  <div class="panel controls"><b>TRAVELLER CONTROLS</b><p><kbd>W A S D</kbd> Move<br><kbd>SHIFT</kbd> Run<br><kbd>MOUSE</kbd> Look around<br><kbd>SPACE</kbd> Jump<br><kbd>ESC</kbd> Release mouse</p></div>
  <div class="panel location"><b id="place">FROSTHAVEN OUTSKIRTS</b><div id="coords">NORTH 000 · EAST 000</div></div>
 </div>
-<div id="screen"><div class="intro"><div class="sub">A MEDIEVAL FANTASY FRONTIER</div><h1>FROSTBOUND</h1><div class="build-number" id="build-number">BUILD 010</div><p>A vast frozen wilderness lies beyond the last warm lights of civilisation. Explore the first frontier, wander through snow-covered forests and discover a remote settlement.</p><button id="start">ENTER THE FRONTIER</button><div class="hint">WASD TO MOVE · CLICK THE WORLD TO LOOK AROUND</div></div></div>
+<div id="screen"><div class="intro"><div class="sub">A MEDIEVAL FANTASY FRONTIER</div><h1>FROSTBOUND</h1><div class="build-number" id="build-number">BUILD 011</div><p>A vast frozen wilderness lies beyond the last warm lights of civilisation. Explore the first frontier, wander through snow-covered forests and discover a remote settlement.</p><button id="start">ENTER THE FRONTIER</button><div class="hint">WASD TO MOVE · CLICK THE WORLD TO LOOK AROUND</div></div></div>
 <script type="module">
 let THREE;try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js')}catch(primaryError){console.warn('Primary Three.js CDN failed; trying fallback.',primaryError);THREE=await import('https://unpkg.com/three@0.160.0/build/three.module.js')}
-const BUILD_NUMBER='010';document.querySelector('#build-number').textContent='BUILD '+BUILD_NUMBER;
+const BUILD_NUMBER='011';document.querySelector('#build-number').textContent='BUILD '+BUILD_NUMBER;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xa9c3d0);scene.fog=new THREE.FogExp2(0xa9c3d0,.00215);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,1100);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.querySelector('#game').appendChild(renderer.domElement);
@@ -81,6 +81,71 @@ const dock=new THREE.Group();dock.position.set(74,heightAt(74,8)-.9,8);for(let i
 // Distant layered ridgelines add depth without expensive geometry
 for(let layer=0;layer<2;layer++){const group=new THREE.Group();for(let i=0;i<34;i++){const x=-340+i*21,z=-315-layer*55;const peak=new THREE.Mesh(new THREE.ConeGeometry(15+rand()*13,45+rand()*42,6),layer?mat(0x849ba2):mat(0x718992));peak.position.set(x,12+peak.geometry.parameters.height/2,z);peak.rotation.y=rand()*1.2;group.add(peak)}scene.add(group)}
 
+
+ // Build 011: a living settlement with villagers, traders and wandering wildlife
+ const villagerCoats=[mat(0x6b4939),mat(0x405b63),mat(0x59634a),mat(0x584b68)];
+ const livingActors=[];
+ function makeVillager(x,z,index,route){
+   const g=new THREE.Group();const coat=villagerCoats[index%villagerCoats.length];
+   const body=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.68,4,7),coat);body.position.y=1.08;body.castShadow=true;g.add(body);
+   const head=new THREE.Mesh(new THREE.SphereGeometry(.23,9,8),skinMat);head.position.y=1.78;head.castShadow=true;g.add(head);
+   const hood=new THREE.Mesh(new THREE.SphereGeometry(.29,9,7),hoodMat);hood.position.set(0,1.84,-.045);hood.scale.set(1,1,.92);g.add(hood);
+   const scarfMesh=new THREE.Mesh(new THREE.TorusGeometry(.27,.065,5,10),coatTrim);scarfMesh.position.y=1.49;scarfMesh.rotation.x=Math.PI/2;g.add(scarfMesh);
+   for(const side of [-1,1]){
+     const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.48,3,6),trouserMat);leg.position.set(side*.14,.43,0);g.add(leg);
+     const boot=new THREE.Mesh(new THREE.BoxGeometry(.23,.16,.3),leather);boot.position.set(side*.14,.12,.055);g.add(boot);
+     const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.48,3,6),coat);arm.position.set(side*.39,1.08,0);arm.rotation.z=side*.12;g.add(arm);
+   }
+   g.position.set(x,heightAt(x,z),z);scene.add(g);
+   livingActors.push({group:g,route,index:0,speed:.65+index*.09,kind:'villager',phase:index*1.7});
+ }
+ const villageRoutes=[
+   [[-15,7],[-9,0],[-1,-4],[8,1],[15,12],[8,23],[-4,26],[-15,17]],
+   [[-38,20],[-30,13],[-21,10],[-14,17],[-21,27],[-32,30]],
+   [[18,28],[25,23],[34,17],[40,8],[32,2],[22,9]],
+   [[-4,-11],[7,-13],[18,-7],[24,1],[12,5],[-1,1]]
+ ];
+ for(let i=0;i<5;i++){const route=villageRoutes[i%villageRoutes.length];makeVillager(route[0][0]+i*.8,route[0][1],i,route)}
+ // A small market shelter, well and woodpile give the square a useful centre
+ const market=new THREE.Group();market.position.set(24,heightAt(24,25),25);
+ box(market,5,.22,3.4,darkWood,0,1.25,0);
+ for(const x of [-2.25,2.25])for(const z of [-1.35,1.35])box(market,.16,2.5,.16,wood,x,1.25,z);
+ const awning=box(market,5,.18,3.7,roof,0,2.55,0);awning.rotation.z=-.05;
+ box(market,3.8,.12,1.4,warm,0,1.42,.15);
+ for(let i=0;i<4;i++){const goods=new THREE.Mesh(new THREE.SphereGeometry(.22,7,6),i%2?mat(0x9b6847):mat(0x8b9b73));goods.position.set(-1.3+i*.85,1.72,.25);market.add(goods)}
+ scene.add(market);
+ const well=new THREE.Group();well.position.set(-29,heightAt(-29,0),0);
+ const wellBase=new THREE.Mesh(new THREE.CylinderGeometry(1.35,1.5,.8,10),stone);wellBase.position.y=.4;well.add(wellBase);
+ const wellHole=new THREE.Mesh(new THREE.CircleGeometry(.94,12),mat(0x253f4b));wellHole.rotation.x=-Math.PI/2;wellHole.position.y=.82;well.add(wellHole);
+ for(const x of [-1.05,1.05])box(well,.16,2.1,.16,wood,x,1.55,0);
+ box(well,2.6,.18,.22,wood,0,2.55,0);scene.add(well);
+ function makeWildlife(x,z,type){
+   const g=new THREE.Group();const fur=type==='fox'?mat(0xa65f36):mat(0x8d9690);
+   const torso=new THREE.Mesh(new THREE.SphereGeometry(type==='fox'?.48:.35,9,7),fur);torso.scale.set(1,.72,1.45);torso.position.y=.55;torso.castShadow=true;g.add(torso);
+   const head=new THREE.Mesh(new THREE.SphereGeometry(type==='fox'?.27:.22,8,7),fur);head.position.set(0,.78,.52);g.add(head);
+   for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.09,.3,5),fur);ear.position.set(side*.15,1.03,.48);g.add(ear)}
+   const tail=new THREE.Mesh(new THREE.ConeGeometry(type==='fox'?.2:.13,.65,7),fur);tail.position.set(0,.62,-.72);tail.rotation.x=-1.05;g.add(tail);
+   for(const side of [-1,1])for(const zoff of [-.35,.35]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.065,.3,3,5),fur);leg.position.set(side*.2,.22,zoff);g.add(leg)}
+   g.position.set(x,heightAt(x,z),z);scene.add(g);
+   const route=type==='fox'?[[x,z],[x+8,z+7],[x+15,z-3],[x+5,z-12]]:[[x,z],[x-6,z+5],[x-13,z+1],[x-5,z-7]];
+   livingActors.push({group:g,route,index:0,speed:type==='fox'?1.05:.48,kind:type,phase:rand()*6});
+ }
+ makeWildlife(-68,45,'fox');makeWildlife(76,62,'fox');makeWildlife(-88,-42,'rabbit');makeWildlife(92,-76,'rabbit');makeWildlife(115,35,'rabbit');
+ function updateLivingWorld(dt,t){
+   for(const actor of livingActors){
+     const target=actor.route[actor.index],g=actor.group;
+     const dx=target[0]-g.position.x,dz=target[1]-g.position.z,dist=Math.hypot(dx,dz);
+     if(dist<1.25)actor.index=(actor.index+1)%actor.route.length;
+     else{
+       const step=Math.min(dist,actor.speed*dt);
+       g.position.x+=dx/dist*step;g.position.z+=dz/dist*step;
+       g.rotation.y=Math.atan2(dx,dz);
+     }
+     g.position.y=heightAt(g.position.x,g.position.z)+Math.abs(Math.sin(t*5+actor.phase))*(actor.kind==='villager'?.025:.045);
+     if(actor.kind==='villager')g.rotation.z=Math.sin(t*2+actor.phase)*.018;
+   }
+ }
+
 // Player character: layered winter traveller with visible clothing, equipment and grounded boots
 const player=new THREE.Group();scene.add(player);
 const coatMat=mat(0x344d59),coatTrim=mat(0xc4b18b),leather=mat(0x49372b),trouserMat=mat(0x29343a),skinMat=mat(0xc99f7d),metalMat=mat(0x788184),hoodMat=mat(0x263943);
@@ -115,6 +180,7 @@ document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElemen
 const map=document.querySelector('#map'),ctx=map.getContext('2d');function drawMap(){ctx.fillStyle='#244654';ctx.fillRect(0,0,164,164);ctx.fillStyle='#b8c5b7';ctx.beginPath();ctx.ellipse(82,81,70,72,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#718775';for(let i=0;i<12;i++){ctx.beginPath();ctx.arc(22+(i*37)%120,20+(i*53)%125,4,0,Math.PI*2);ctx.fill()}ctx.fillStyle='#d4b27a';ctx.fillRect(75,68,15,15);ctx.fillStyle='#f4e6c8';ctx.beginPath();ctx.arc(82+(player.position.x/310)*66,81+(player.position.z/310)*66,3.5,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#e2c58d';ctx.strokeRect(.5,.5,163,163)}
 const clock=new THREE.Clock(),camTarget=new THREE.Vector3(),camPos=new THREE.Vector3();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
+updateLivingWorld(dt,t);
 if(started){const forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),side=(keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0);const speed=keys.ShiftLeft||keys.ShiftRight?13:7.2;const direction=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));const right=new THREE.Vector3(direction.z,0,-direction.x);const desired=direction.multiplyScalar(forward).add(right.multiplyScalar(side));if(desired.lengthSq()>0){desired.normalize().multiplyScalar(speed);player.rotation.y=Math.atan2(desired.x,desired.z)}velocity.x=THREE.MathUtils.damp(velocity.x,desired.x,9,dt);velocity.z=THREE.MathUtils.damp(velocity.z,desired.z,9,dt);player.position.x=THREE.MathUtils.clamp(player.position.x+velocity.x*dt,-292,292);player.position.z=THREE.MathUtils.clamp(player.position.z+velocity.z*dt,-292,292);groundY=heightAt(player.position.x,player.position.z);if(keys.Space&&jump<=0)jumpVelocity=7.2;if(jump>0||jumpVelocity>0){jump+=jumpVelocity*dt;jumpVelocity-=20*dt;if(jump<0){jump=0;jumpVelocity=0}}player.position.y=groundY-.015+jump;
 const px=player.position.x,pz=player.position.z;document.querySelector('#coords').textContent='NORTH '+String(Math.round(-pz+300)).padStart(3,'0')+' · EAST '+String(Math.round(px+300)).padStart(3,'0');document.querySelector('#place').textContent=Math.hypot(px,pz)<65?'FROSTHAVEN OUTSKIRTS':Math.abs(px+ pz*.42-65)<24||Math.abs(px*.55-pz-105)<22?'THE HIGHLANDS':Math.max(Math.abs(px),Math.abs(pz))>220?'THE OUTER FRONTIER':'THE FROSTLANDS';
 }
