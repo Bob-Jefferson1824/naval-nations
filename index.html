@@ -20,10 +20,10 @@
  <div class="panel controls"><b>TRAVELLER CONTROLS</b><p><kbd>W A S D</kbd> Move<br><kbd>SHIFT</kbd> Run<br><kbd>MOUSE</kbd> Look around<br><kbd>SPACE</kbd> Jump<br><kbd>ESC</kbd> Release mouse</p></div>
  <div class="panel location"><b id="place">FROSTHAVEN OUTSKIRTS</b><div id="coords">NORTH 000 · EAST 000</div></div>
 </div>
-<div id="screen"><div class="intro"><div class="sub">A MEDIEVAL FANTASY FRONTIER</div><h1>FROSTBOUND</h1><div class="build-number" id="build-number">BUILD 003</div><p>A vast frozen wilderness lies beyond the last warm lights of civilisation. Explore the first frontier, wander through snow-covered forests and discover a remote settlement.</p><button id="start">ENTER THE FRONTIER</button><div class="hint">WASD TO MOVE · CLICK THE WORLD TO LOOK AROUND</div></div></div>
+<div id="screen"><div class="intro"><div class="sub">A MEDIEVAL FANTASY FRONTIER</div><h1>FROSTBOUND</h1><div class="build-number" id="build-number">BUILD 008</div><p>A vast frozen wilderness lies beyond the last warm lights of civilisation. Explore the first frontier, wander through snow-covered forests and discover a remote settlement.</p><button id="start">ENTER THE FRONTIER</button><div class="hint">WASD TO MOVE · CLICK THE WORLD TO LOOK AROUND</div></div></div>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-const BUILD_NUMBER='007';document.querySelector('#build-number').textContent='BUILD '+BUILD_NUMBER;
+let THREE;try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js')}catch(primaryError){console.warn('Primary Three.js CDN failed; trying fallback.',primaryError);THREE=await import('https://unpkg.com/three@0.160.0/build/three.module.js')}
+const BUILD_NUMBER='008';document.querySelector('#build-number').textContent='BUILD '+BUILD_NUMBER;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xa9c3d0);scene.fog=new THREE.FogExp2(0xa9c3d0,.00215);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,1100);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.querySelector('#game').appendChild(renderer.domElement);
