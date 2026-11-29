@@ -23,7 +23,7 @@
 <div id="screen"><div class="intro"><div class="sub">A MEDIEVAL FANTASY FRONTIER</div><h1>FROSTBOUND</h1><div class="build-number" id="build-number">BUILD 011</div><p>A vast frozen wilderness lies beyond the last warm lights of civilisation. Explore the first frontier, wander through snow-covered forests and discover a remote settlement.</p><button id="start">ENTER THE FRONTIER</button><div class="hint">WASD TO MOVE · CLICK THE WORLD TO LOOK AROUND</div></div></div>
 <script type="module">
 let THREE;try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js')}catch(primaryError){console.warn('Primary Three.js CDN failed; trying fallback.',primaryError);THREE=await import('https://unpkg.com/three@0.160.0/build/three.module.js')}
-const BUILD_NUMBER='018';document.querySelector('#build-number').textContent='BUILD '+BUILD_NUMBER;
+const BUILD_NUMBER='019';document.querySelector('#build-number').textContent='BUILD '+BUILD_NUMBER;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xa9c3d0);scene.fog=new THREE.FogExp2(0xa9c3d0,.00215);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,1100);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.querySelector('#game').appendChild(renderer.domElement);
@@ -186,6 +186,52 @@ iceSheet(-180,-355,110,76);iceSheet(145,-420,145,60);iceSheet(300,-290,75,58);ic
 island(-425,-70,26);island(-390,145,36);island(430,220,28);island(395,-210,34);island(250,430,44);island(-240,425,34);
 remoteSite(-245,210,'village');remoteSite(245,190,'town');remoteSite(-260,-170,'outpost');remoteSite(210,-320,'outpost');remoteSite(365,40,'village');remoteSite(-90,330,'town');remoteSite(75,-390,'outpost');remoteSite(-390,-300,'outpost');
 makePath([[-10,-16],[-65,30],[-135,100],[-245,210]],4);makePath([[15,10],[85,70],[165,135],[245,190]],4);makePath([[-15,-8],[-90,-80],[-175,-130],[-260,-170]],3.6);makePath([[10,20],[60,95],[90,190],[75,330]],3.5);makePath([[0,-20],[20,-110],[55,-235],[75,-390]],3.3);makePath([[35,0],[130,-45],[250,-120],[365,40]],3.3);makePath([[-20,5],[-120,85],[-250,145],[-390,-300]],3);
+
+// BUILD 019: spatial world chunks. Static scenery keeps its original geometry, materials,
+// lighting and shadows; distant chunks are simply not submitted for rendering.
+const WORLD_CHUNK_SIZE=120,WORLD_CHUNK_RADIUS=315;
+const worldChunks=new Map();
+function getWorldChunk(cx,cz){
+ const key=cx+','+cz;
+ let chunk=worldChunks.get(key);
+ if(!chunk){chunk=new THREE.Group();chunk.name='WorldChunk '+key;chunk.userData.chunkX=cx;chunk.userData.chunkZ=cz;scene.add(chunk);worldChunks.set(key,chunk)}
+ return chunk;
+}
+function moveStaticObjectToChunk(object,worldX,worldZ){
+ const cx=Math.floor(worldX/WORLD_CHUNK_SIZE),cz=Math.floor(worldZ/WORLD_CHUNK_SIZE);
+ getWorldChunk(cx,cz).attach(object);
+}
+// Split the large tree collection into individual spatially-managed tree objects.
+scene.updateMatrixWorld(true);
+trees.updateMatrixWorld(true);
+for(const tree of [...trees.children]){
+ const worldPosition=new THREE.Vector3();
+ tree.getWorldPosition(worldPosition);
+ moveStaticObjectToChunk(tree,worldPosition.x,worldPosition.z);
+}
+scene.remove(trees);
+// Move other static scenery into chunks. The terrain, ocean, global lights and moving
+// villagers/wildlife remain global so their appearance and behaviour are unchanged.
+for(const object of [...scene.children]){
+ if(object===terrain||object===water||object===sun||object.isLight||livingActors.some(actor=>actor.group===object)||object.userData.chunkX!==undefined)continue;
+ scene.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(object);
+ const center=bounds.isEmpty()?object.getWorldPosition(new THREE.Vector3()):bounds.getCenter(new THREE.Vector3());
+ moveStaticObjectToChunk(object,center.x,center.z);
+}
+let chunkVisibilityTimer=0,lastChunkX=Infinity,lastChunkZ=Infinity;
+function updateWorldChunks(dt){
+ chunkVisibilityTimer-=dt;
+ const cx=Math.floor(player.position.x/WORLD_CHUNK_SIZE),cz=Math.floor(player.position.z/WORLD_CHUNK_SIZE);
+ if(chunkVisibilityTimer>0&&cx===lastChunkX&&cz===lastChunkZ)return;
+ chunkVisibilityTimer=.25;lastChunkX=cx;lastChunkZ=cz;
+ const radiusSq=WORLD_CHUNK_RADIUS*WORLD_CHUNK_RADIUS;
+ for(const chunk of worldChunks.values()){
+  const dx=(chunk.userData.chunkX+.5)*WORLD_CHUNK_SIZE-player.position.x;
+  const dz=(chunk.userData.chunkZ+.5)*WORLD_CHUNK_SIZE-player.position.z;
+  chunk.visible=dx*dx+dz*dz<radiusSq;
+ }
+}
 
 // Player character: layered winter traveller with visible clothing, equipment and grounded boots
 const player=new THREE.Group();scene.add(player);
