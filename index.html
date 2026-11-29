@@ -20,10 +20,10 @@
  <div class="panel controls"><b>TRAVELLER CONTROLS</b><p><kbd>W A S D</kbd> Move<br><kbd>SHIFT</kbd> Run<br><kbd>MOUSE</kbd> Look around<br><kbd>SPACE</kbd> Jump<br><kbd>ESC</kbd> Release mouse</p></div>
  <div class="panel location"><b id="place">FROSTHAVEN OUTSKIRTS</b><div id="coords">NORTH 000 · EAST 000</div></div>
 </div>
-<div id="screen"><div class="intro"><div class="sub">A MEDIEVAL FANTASY FRONTIER</div><h1>FROSTBOUND</h1><div class="build-number" id="build-number">BUILD 023</div><p>A vast frozen wilderness lies beyond the last warm lights of civilisation. Explore the first frontier, wander through snow-covered forests and discover a remote settlement.</p><button id="start">ENTER THE FRONTIER</button><div class="hint">WASD TO MOVE · CLICK THE WORLD TO LOOK AROUND</div></div></div>
+<div id="screen"><div class="intro"><div class="sub">A MEDIEVAL FANTASY FRONTIER</div><h1>FROSTBOUND</h1><div class="build-number" id="build-number">BUILD 024</div><p>A vast frozen wilderness lies beyond the last warm lights of civilisation. Explore the first frontier, wander through snow-covered forests and discover a remote settlement.</p><button id="start">ENTER THE FRONTIER</button><div class="hint">WASD TO MOVE · CLICK THE WORLD TO LOOK AROUND</div></div></div>
 <script type="module">
 let THREE;try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js')}catch(primaryError){console.warn('Primary Three.js CDN failed; trying fallback.',primaryError);THREE=await import('https://unpkg.com/three@0.160.0/build/three.module.js')}
-const BUILD_NUMBER='023';document.querySelector('#build-number').textContent='BUILD '+BUILD_NUMBER;
+const BUILD_NUMBER='024';document.querySelector('#build-number').textContent='BUILD '+BUILD_NUMBER;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xa9c3d0);scene.fog=new THREE.FogExp2(0xa9c3d0,.0009);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,2200);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.querySelector('#game').appendChild(renderer.domElement);
@@ -32,8 +32,32 @@ const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness})
 const snow=mat(0xe3e9e6),snowShade=mat(0xcbd8dc),pine=mat(0x284b42),pine2=mat(0x3c6253),bark=mat(0x554334),stone=mat(0x68747a),wood=mat(0x765438),roof=mat(0x35434a),warm=mat(0xd5a65c);
 function heightAt(x,z){const hills=Math.sin(x*.006)*5.2+Math.cos(z*.007)*4.4+Math.sin((x+z)*.004)*3.6+Math.cos((x-z)*.0024)*2.2;const ridge=Math.max(0,1-Math.abs(x+z*.42-65)/135)*22;const ridge2=Math.max(0,1-Math.abs(x*.55-z-105)/105)*15;const northernRidge=Math.max(0,1-Math.abs(z+1120+Math.sin(x*.002)*95)/125)*34;const westernRidge=Math.max(0,1-Math.abs(x+1080+Math.sin(z*.002)*85)/105)*24;return hills+ridge+ridge2+northernRidge+westernRidge}
 function landMask(x,z){const nx=x/1650,nz=z/1580;let r=Math.sqrt(nx*nx+nz*nz);r+=.065*Math.sin(x*.0028+z*.0019)+.045*Math.cos(z*.0031-x*.0022)+.03*Math.sin(x*.0041);r+=.035*Math.sin(z*.0015+x*.0008);return Math.max(0,Math.min(1,(1.035-r)*22))}
-const N=360,size=3600,geo=new THREE.PlaneGeometry(size,size,N,N);geo.rotateX(-Math.PI/2);const pos=geo.attributes.position,colors=[];const c1=new THREE.Color(0xdfe7e3),c2=new THREE.Color(0x718578),c3=new THREE.Color(0x9daeb0),c4=new THREE.Color(0xf1f2ed);
-for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),h=heightAt(x,z),edge=landMask(x,z);pos.setY(i,edge<.04?-3.25:h);let c=h>13?c4.clone():h>7?c3.clone():c1.clone();if(h<2)c.lerp(c2,.13);c.lerp(new THREE.Color(0x193e4b),1-edge);colors.push(c.r,c.g,c.b)}geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();const terrain=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));terrain.receiveShadow=true;scene.add(terrain);
+const N=360,size=3600,geo=new THREE.PlaneGeometry(size,size,N,N);geo.rotateX(-Math.PI/2);const pos=geo.attributes.position,colors=[];const c1=new THREE.Color(0xdfe7e3),c2=new THREE.Color(0x718578),c3=new THREE.Color(0x9daeb0),c4=new THREE.Color(0xf1f2ed),coastColor=new THREE.Color(0x193e4b);
+for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),h=heightAt(x,z),edge=landMask(x,z);pos.setY(i,edge<.04?-3.25:h);let c=h>13?c4.clone():h>7?c3.clone():c1.clone();if(h<2)c.lerp(c2,.13);c.lerp(coastColor,1-edge);colors.push(c.r,c.g,c.b)}geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
+// Split the unchanged terrain grid into 6x6 render chunks. Vertex positions, colours and
+// full-grid normals are copied directly, so there are no recalculated seams or visual changes.
+const terrainMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),terrainChunks=[],gridChunk=60,gridSide=N+1,sourcePositions=geo.attributes.position.array,sourceColors=geo.attributes.color.array,sourceNormals=geo.attributes.normal.array;
+for(let cz=0;cz<N/gridChunk;cz++)for(let cx=0;cx<N/gridChunk;cx++){
+ const tilePositions=[],tileColors=[],tileNormals=[],tileIndices=[];
+ for(let z=0;z<=gridChunk;z++)for(let x=0;x<=gridChunk;x++){
+  const source=((cz*gridChunk+z)*gridSide)+(cx*gridChunk+x);
+  tilePositions.push(sourcePositions[source*3],sourcePositions[source*3+1],sourcePositions[source*3+2]);
+  tileColors.push(sourceColors[source*3],sourceColors[source*3+1],sourceColors[source*3+2]);
+  tileNormals.push(sourceNormals[source*3],sourceNormals[source*3+1],sourceNormals[source*3+2]);
+ }
+ for(let z=0;z<gridChunk;z++)for(let x=0;x<gridChunk;x++){
+  const a=z*(gridChunk+1)+x,b=(z+1)*(gridChunk+1)+x,c=b+1,d=a+1;
+  tileIndices.push(a,b,d,b,c,d);
+ }
+ const tileGeo=new THREE.BufferGeometry();
+ tileGeo.setAttribute('position',new THREE.Float32BufferAttribute(tilePositions,3));
+ tileGeo.setAttribute('color',new THREE.Float32BufferAttribute(tileColors,3));
+ tileGeo.setAttribute('normal',new THREE.Float32BufferAttribute(tileNormals,3));
+ tileGeo.setIndex(tileIndices);
+ const tile=new THREE.Mesh(tileGeo,terrainMaterial);tile.receiveShadow=true;tile.name='TerrainChunk '+cx+','+cz;
+ scene.add(tile);terrainChunks.push(tile);
+}
+geo.dispose();
 const water=new THREE.Mesh(new THREE.PlaneGeometry(5200,5200),new THREE.MeshStandardMaterial({color:0x315c70,roughness:.28,metalness:.12}));water.rotation.x=-Math.PI/2;water.position.y=-1.8;scene.add(water);
 // Snowy mountain ridges
 function addMountain(x,z,r,h){const g=new THREE.Group();g.position.set(x,heightAt(x,z)-1,z);const base=new THREE.Mesh(new THREE.ConeGeometry(r,h,7),stone);base.position.y=h/2;base.castShadow=true;g.add(base);const cap=new THREE.Mesh(new THREE.ConeGeometry(r*.67,h*.48,7),snow);cap.position.y=h*.78;cap.castShadow=true;g.add(cap);scene.add(g)}
@@ -236,7 +260,7 @@ scene.remove(trees);
 // villagers/wildlife remain global so their appearance and behaviour are unchanged.
 scene.updateMatrixWorld(true);
 for(const object of [...scene.children]){
- if(object===terrain||object===water||object===sun||object.isLight||livingActors.some(actor=>actor.group===object)||object.userData.chunkX!==undefined)continue;
+ if(terrainChunks.includes(object)||object===water||object===sun||object.isLight||livingActors.some(actor=>actor.group===object)||object.userData.chunkX!==undefined)continue;
  const bounds=new THREE.Box3().setFromObject(object);
  const center=bounds.isEmpty()?object.getWorldPosition(new THREE.Vector3()):bounds.getCenter(new THREE.Vector3());
  moveStaticObjectToChunk(object,center.x,center.z);
