@@ -20,10 +20,10 @@
  <div class="panel controls"><b>TRAVELLER CONTROLS</b><p><kbd>W A S D</kbd> Move<br><kbd>SHIFT</kbd> Run<br><kbd>MOUSE</kbd> Look around<br><kbd>SPACE</kbd> Jump<br><kbd>ESC</kbd> Release mouse</p></div>
  <div class="panel location"><b id="place">FROSTHAVEN OUTSKIRTS</b><div id="coords">NORTH 000 · EAST 000</div></div>
 </div>
-<div id="screen"><div class="intro"><div class="sub">A MEDIEVAL FANTASY FRONTIER</div><h1>FROSTBOUND</h1><div class="build-number" id="build-number">BUILD 021</div><p>A vast frozen wilderness lies beyond the last warm lights of civilisation. Explore the first frontier, wander through snow-covered forests and discover a remote settlement.</p><button id="start">ENTER THE FRONTIER</button><div class="hint">WASD TO MOVE · CLICK THE WORLD TO LOOK AROUND</div></div></div>
+<div id="screen"><div class="intro"><div class="sub">A MEDIEVAL FANTASY FRONTIER</div><h1>FROSTBOUND</h1><div class="build-number" id="build-number">BUILD 022</div><p>A vast frozen wilderness lies beyond the last warm lights of civilisation. Explore the first frontier, wander through snow-covered forests and discover a remote settlement.</p><button id="start">ENTER THE FRONTIER</button><div class="hint">WASD TO MOVE · CLICK THE WORLD TO LOOK AROUND</div></div></div>
 <script type="module">
 let THREE;try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js')}catch(primaryError){console.warn('Primary Three.js CDN failed; trying fallback.',primaryError);THREE=await import('https://unpkg.com/three@0.160.0/build/three.module.js')}
-const BUILD_NUMBER='021';document.querySelector('#build-number').textContent='BUILD '+BUILD_NUMBER;
+const BUILD_NUMBER='022';document.querySelector('#build-number').textContent='BUILD '+BUILD_NUMBER;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xa9c3d0);scene.fog=new THREE.FogExp2(0xa9c3d0,.0009);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,2200);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.querySelector('#game').appendChild(renderer.domElement);
@@ -234,9 +234,9 @@ for(const tree of [...trees.children]){
 scene.remove(trees);
 // Move other static scenery into chunks. The terrain, ocean, global lights and moving
 // villagers/wildlife remain global so their appearance and behaviour are unchanged.
+scene.updateMatrixWorld(true);
 for(const object of [...scene.children]){
  if(object===terrain||object===water||object===sun||object.isLight||livingActors.some(actor=>actor.group===object)||object.userData.chunkX!==undefined)continue;
- scene.updateMatrixWorld(true);
  const bounds=new THREE.Box3().setFromObject(object);
  const center=bounds.isEmpty()?object.getWorldPosition(new THREE.Vector3()):bounds.getCenter(new THREE.Vector3());
  moveStaticObjectToChunk(object,center.x,center.z);
